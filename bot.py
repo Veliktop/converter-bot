@@ -17,7 +17,9 @@ from aiogram.types import (
     FSInputFile,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
+    KeyboardButton,
     Message,
+    ReplyKeyboardMarkup,
 )
 import pandas as pd
 from pdf2docx import Converter
@@ -37,6 +39,11 @@ bot = Bot(token=BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTM
 dp = Dispatcher()
 
 PENDING_FILES: dict[str, dict] = {}
+
+start_kb = ReplyKeyboardMarkup(
+    keyboard=[[KeyboardButton(text="Старт")]],
+    resize_keyboard=True,
+)
 
 DOC_EXTS = {".doc", ".docx", ".odt", ".rtf", ".txt"}
 SHEET_EXTS = {".xls", ".xlsx", ".ods", ".csv"}
@@ -390,12 +397,13 @@ def run_conversion(src: Path, out_dir: Path, action: str) -> Path:
 
 
 @dp.message(CommandStart())
+@dp.message(F.text == "Старт")
 async def cmd_start(message: Message):
     text = (
         "<b>Универсальный конвертер</b>\n"
         "<i>Кидай файл и выбирай формат</i>"
     )
-    await message.answer(text)
+    await message.answer(text, reply_markup=start_kb)
 
 
 @dp.message(F.document | F.photo | F.video | F.video_note | F.audio | F.voice)
@@ -435,7 +443,8 @@ async def handle_file(message: Message):
     if file_size > MAX_FILE_SIZE_MB * 1024 * 1024:
         await message.answer(
             "<b>Файл не обработан</b>\n"
-            "<i>Попробуй отправить файл меньшего размера</i>"
+            "<i>Попробуй отправить файл меньшего размера</i>",
+            reply_markup=start_kb,
         )
         return
 
@@ -444,7 +453,8 @@ async def handle_file(message: Message):
     if not targets:
         await message.answer(
             f"<b>Формат не поддерживается</b>\n"
-            f"<i>{ext or 'без расширения'}</i>"
+            f"<i>{ext or 'без расширения'}</i>",
+            reply_markup=start_kb,
         )
         return
 
