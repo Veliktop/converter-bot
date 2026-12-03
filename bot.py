@@ -21,7 +21,7 @@ from aiogram.types import (
 )
 import pandas as pd
 from pdf2docx import Converter
-from PIL import Image
+from PIL import Image, ImageOps
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 MAX_FILE_SIZE_MB = 20
@@ -59,7 +59,7 @@ def norm_ext(ext: str) -> str:
     return ".jpg" if ext == ".jpeg" else ext
 
 
-def get_targets_for_ext(ext: str) -> list[tuple[str, str]]:
+def get_targets_for_ext(ext: str, is_video_note: bool = False) -> list[tuple[str, str]]:
     ext = norm_ext(ext)
 
     if ext in DOC_EXTS:
@@ -109,10 +109,12 @@ def get_targets_for_ext(ext: str) -> list[tuple[str, str]]:
             ("tiff", "TIFF"),
             ("pdf", "PDF"),
             ("compress_img", "Сжать"),
+            ("mirror_img", "Зеркало"),
+            ("shakal_img", "Шакал"),
         ]
         return [o for o in options if f".{o[0]}" != ext]
 
-    if ext in VIDEO_EXTS:
+    if ext in VIDEO_EXTS or is_video_note:
         options = [
             ("mp4", "MP4"),
             ("mkv", "MKV"),
@@ -120,6 +122,7 @@ def get_targets_for_ext(ext: str) -> list[tuple[str, str]]:
             ("avi", "AVI"),
             ("mov", "MOV"),
             ("gif", "GIF"),
+            ("circle", "Кружок"),
             ("mp3", "Звук MP3"),
             ("wav", "Звук WAV"),
             ("m4a", "Звук M4A"),
@@ -133,6 +136,7 @@ def get_targets_for_ext(ext: str) -> list[tuple[str, str]]:
             ("ogg", "OGG"),
             ("m4a", "M4A"),
             ("flac", "FLAC"),
+            ("speed_15", "Ускорить 1.5x"),
         ]
         current = ".ogg" if ext == ".opus" else ext
         return [o for o in options if f".{o[0]}" != current]
@@ -243,6 +247,21 @@ def convert_image(src: Path, out_dir: Path, action: str) -> Path:
             rgb.save(out_file, format="JPEG", quality=70, optimize=True)
             return out_file
 
+        if action == "mirror_img":
+            out_file = out_dir / f"{src.stem}_mirror.png"
+            mirrored = ImageOps.mirror(img)
+            mirrored.save(out_file, format="PNG")
+            return out_file
+
+        if action == "shakal_img":
+            out_file = out_dir / f"{src.stem}_shakal.jpg"
+            rgb = img.convert("RGB")
+            w, h = rgb.size
+            small = rgb.resize((max(48, w // 6), max(48, h // 6)), Image.Resampling.NEAREST)
+            back = small.resize((w, h), Image.Resampling.NEAREST)
+            back.save(out_file, format="JPEG", quality=12, optimize=True)
+            return out_file
+
         if action == "pdf":
             out_file = out_dir / f"{src.stem}.pdf"
             rgb = img.convert("RGB")
@@ -265,6 +284,33 @@ def convert_image(src: Path, out_dir: Path, action: str) -> Path:
 
 
 def convert_media(src: Path, out_dir: Path, action: str) -> Path:
+    if action == "circle":
+        out_file = out_dir / f"{src.stem}_circle.mp4"
+        cmd = [
+            "ffmpeg", "-y", "-i", str(src),
+            "-vf", "crop='min(iw,ih)':'min(iw,ih)',scale=512:512,fps=30",
+            "-c:v", "libx264", "-crf", "25", "-preset", "fast",
+            "-c:a", "aac", "-b:a", "128k",
+            "-t", "60",
+            str(out_file),
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
+        if res.returncode != 0 or not out_file.exists():
+            raise RuntimeError(f"FFmpeg: {res.stderr[-250:]}")
+        return out_file
+
+    if action == "speed_15":
+        out_file = out_dir / f"{src.stem}_1.5x{src.suffix or '.mp3'}"
+        cmd = [
+            "ffmpeg", "-y", "-i", str(src),
+            "-filter:a", "atempo=1.5",
+            str(out_file),
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
+        if res.returncode != 0 or not out_file.exists():
+            raise RuntimeError(f"FFmpeg: {res.stderr[-250:]}")
+        return out_file
+
     out_file = out_dir / f"{src.stem}.{action}"
     cmd_map = {
         "mp3": ["ffmpeg", "-y", "-i", str(src), "-vn", "-ab", "192k", str(out_file)],
@@ -337,7 +383,7 @@ def run_conversion(src: Path, out_dir: Path, action: str) -> Path:
     if ext in IMAGE_EXTS:
         return convert_image(src, out_dir, action)
 
-    if ext in VIDEO_EXTS or ext in AUDIO_EXTS:
+    if ext in VIDEO_EXTS or ext in AUDIO_EXTS or action in {"circle", "speed_15"}:
         return convert_media(src, out_dir, action)
 
     raise ValueError("Неподдерживаемый формат файла")
@@ -346,22 +392,18 @@ def run_conversion(src: Path, out_dir: Path, action: str) -> Path:
 @dp.message(CommandStart())
 async def cmd_start(message: Message):
     text = (
-        "<b>Конвертер файлов</b>\n"
-        "<i>Отправь файл и выбери нужный формат</i>\n\n"
-        "▸ <b>Документы:</b> DOCX, DOC, ODT, RTF, TXT, HTML, PDF\n"
-        "▸ <b>Таблицы:</b> XLSX, XLS, CSV, ODS, HTML, PDF\n"
-        "▸ <b>Презентации:</b> PPTX, PPT, ODP, PDF\n"
-        "▸ <b>Картинки:</b> PNG, JPG, WEBP, BMP, TIFF, GIF, PDF · сжатие\n"
-        "▸ <b>Медиа:</b> MP4, MKV, WEBM, AVI, MOV, GIF, MP3, WAV, OGG, M4A, FLAC"
+        "<b>Универсальный конвертер</b>\n"
+        "<i>Кидай файл и выбирай формат</i>"
     )
     await message.answer(text)
 
 
-@dp.message(F.document | F.photo | F.video | F.audio | F.voice)
+@dp.message(F.document | F.photo | F.video | F.video_note | F.audio | F.voice)
 async def handle_file(message: Message):
     file_id = None
     file_name = None
     file_size = 0
+    is_video_note = False
 
     if message.document:
         file_id = message.document.file_id
@@ -376,6 +418,11 @@ async def handle_file(message: Message):
         file_id = message.video.file_id
         file_name = message.video.file_name or f"video_{message.video.file_unique_id}.mp4"
         file_size = message.video.file_size or 0
+    elif message.video_note:
+        file_id = message.video_note.file_id
+        file_name = f"note_{message.video_note.file_unique_id}.mp4"
+        file_size = message.video_note.file_size or 0
+        is_video_note = True
     elif message.audio:
         file_id = message.audio.file_id
         file_name = message.audio.file_name or f"audio_{message.audio.file_unique_id}.mp3"
@@ -393,7 +440,7 @@ async def handle_file(message: Message):
         return
 
     ext = Path(file_name).suffix.lower()
-    targets = get_targets_for_ext(ext)
+    targets = get_targets_for_ext(ext, is_video_note=is_video_note)
     if not targets:
         await message.answer(
             f"<b>Формат не поддерживается</b>\n"
@@ -449,7 +496,10 @@ async def handle_convert(callback: CallbackQuery):
             raise RuntimeError("Итоговый файл получился слишком большим для отправки")
 
         caption = f"<b>{out_path.name}</b>\n<i>{human_size(out_size)}</i>"
-        await callback.message.answer_document(FSInputFile(out_path), caption=caption)
+        if action == "circle":
+            await callback.message.answer_video_note(FSInputFile(out_path))
+        else:
+            await callback.message.answer_document(FSInputFile(out_path), caption=caption)
         await callback.message.delete()
 
     except Exception as e:
