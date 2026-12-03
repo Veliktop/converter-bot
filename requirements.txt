@@ -1,0 +1,6 @@
+aiogram==3.15.0
+Pillow==11.0.0
+pdf2docx==0.5.8
+pandas==2.2.3
+openpyxl==3.1.5
+odfpy==1.4.1
