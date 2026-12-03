@@ -64,75 +64,75 @@ def get_targets_for_ext(ext: str) -> list[tuple[str, str]]:
 
     if ext in DOC_EXTS:
         options = [
-            ("docx", "📘 DOCX"),
-            ("odt", "📄 ODT"),
-            ("rtf", "📝 RTF"),
-            ("txt", "📃 TXT"),
-            ("html", "🌐 HTML"),
-            ("pdf", "📕 PDF"),
+            ("docx", "DOCX"),
+            ("odt", "ODT"),
+            ("rtf", "RTF"),
+            ("txt", "TXT"),
+            ("html", "HTML"),
+            ("pdf", "PDF"),
         ]
         return [o for o in options if f".{o[0]}" != ext]
 
     if ext == ".pdf":
         return [
-            ("docx", "📘 DOCX"),
-            ("txt", "📃 TXT"),
-            ("html", "🌐 HTML"),
-            ("png", "🖼 Страницы PNG"),
-            ("jpg", "🖼 Страницы JPG"),
+            ("docx", "DOCX"),
+            ("txt", "TXT"),
+            ("html", "HTML"),
+            ("png", "Страницы PNG"),
+            ("jpg", "Страницы JPG"),
         ]
 
     if ext in SHEET_EXTS:
         options = [
-            ("xlsx", "📗 XLSX"),
-            ("csv", "📊 CSV"),
-            ("ods", "📑 ODS"),
-            ("html", "🌐 HTML"),
-            ("pdf", "📕 PDF"),
+            ("xlsx", "XLSX"),
+            ("csv", "CSV"),
+            ("ods", "ODS"),
+            ("html", "HTML"),
+            ("pdf", "PDF"),
         ]
         return [o for o in options if f".{o[0]}" != ext]
 
     if ext in SLIDE_EXTS:
         options = [
-            ("pptx", "📙 PPTX"),
-            ("odp", "📑 ODP"),
-            ("pdf", "📕 PDF"),
+            ("pptx", "PPTX"),
+            ("odp", "ODP"),
+            ("pdf", "PDF"),
         ]
         return [o for o in options if f".{o[0]}" != ext]
 
     if ext in IMAGE_EXTS:
         options = [
-            ("png", "🖼 PNG"),
-            ("jpg", "🖼 JPG"),
-            ("webp", "⚡ WEBP"),
-            ("bmp", "🗂 BMP"),
-            ("tiff", "🖨 TIFF"),
-            ("pdf", "📕 PDF"),
-            ("compress_img", "🗜 Сжать"),
+            ("png", "PNG"),
+            ("jpg", "JPG"),
+            ("webp", "WEBP"),
+            ("bmp", "BMP"),
+            ("tiff", "TIFF"),
+            ("pdf", "PDF"),
+            ("compress_img", "Сжать"),
         ]
         return [o for o in options if f".{o[0]}" != ext]
 
     if ext in VIDEO_EXTS:
         options = [
-            ("mp4", "🎬 MP4"),
-            ("mkv", "🎞 MKV"),
-            ("webm", "🌐 WEBM"),
-            ("avi", "📼 AVI"),
-            ("mov", "🎥 MOV"),
-            ("gif", "✨ GIF"),
-            ("mp3", "🎵 Звук MP3"),
-            ("wav", "🔊 Звук WAV"),
-            ("m4a", "🎧 Звук M4A"),
+            ("mp4", "MP4"),
+            ("mkv", "MKV"),
+            ("webm", "WEBM"),
+            ("avi", "AVI"),
+            ("mov", "MOV"),
+            ("gif", "GIF"),
+            ("mp3", "Звук MP3"),
+            ("wav", "Звук WAV"),
+            ("m4a", "Звук M4A"),
         ]
         return [o for o in options if f".{o[0]}" != ext]
 
     if ext in AUDIO_EXTS:
         options = [
-            ("mp3", "🎵 MP3"),
-            ("wav", "🔊 WAV"),
-            ("ogg", "🎙 OGG"),
-            ("m4a", "🎧 M4A"),
-            ("flac", "💿 FLAC"),
+            ("mp3", "MP3"),
+            ("wav", "WAV"),
+            ("ogg", "OGG"),
+            ("m4a", "M4A"),
+            ("flac", "FLAC"),
         ]
         current = ".ogg" if ext == ".opus" else ext
         return [o for o in options if f".{o[0]}" != current]
@@ -150,7 +150,7 @@ def build_keyboard(token: str, targets: list[tuple[str, str]]) -> InlineKeyboard
             row = []
     if row:
         rows.append(row)
-    rows.append([InlineKeyboardButton(text="❌ Отмена", callback_data=f"cancel:{token}")])
+    rows.append([InlineKeyboardButton(text="Отмена", callback_data=f"cancel:{token}")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -346,14 +346,13 @@ def run_conversion(src: Path, out_dir: Path, action: str) -> Path:
 @dp.message(CommandStart())
 async def cmd_start(message: Message):
     text = (
-        "✨ <b>Универсальный конвертер файлов</b>\n\n"
-        "Кидай любой файл — покажу все доступные форматы в кнопках:\n\n"
-        "📄 <b>Документы:</b> DOCX, DOC, ODT, RTF, TXT, HTML, PDF\n"
-        "📊 <b>Таблицы:</b> XLSX, XLS, CSV, ODS, HTML, PDF\n"
-        "📽 <b>Презентации:</b> PPTX, PPT, ODP, PDF\n"
-        "🖼 <b>Картинки:</b> PNG, JPG, WEBP, BMP, TIFF, GIF, PDF + сжатие\n"
-        "🎬 <b>Видео и аудио:</b> MP4, MKV, WEBM, AVI, MOV, GIF, MP3, WAV, OGG, M4A, FLAC\n\n"
-        f"<i>Лимит Telegram Bot API на скачивание файла: {MAX_FILE_SIZE_MB} МБ</i>"
+        "<b>Конвертер файлов</b>\n"
+        "<i>Отправь файл и выбери нужный формат</i>\n\n"
+        "▸ <b>Документы:</b> DOCX, DOC, ODT, RTF, TXT, HTML, PDF\n"
+        "▸ <b>Таблицы:</b> XLSX, XLS, CSV, ODS, HTML, PDF\n"
+        "▸ <b>Презентации:</b> PPTX, PPT, ODP, PDF\n"
+        "▸ <b>Картинки:</b> PNG, JPG, WEBP, BMP, TIFF, GIF, PDF · сжатие\n"
+        "▸ <b>Медиа:</b> MP4, MKV, WEBM, AVI, MOV, GIF, MP3, WAV, OGG, M4A, FLAC"
     )
     await message.answer(text)
 
@@ -388,15 +387,18 @@ async def handle_file(message: Message):
 
     if file_size > MAX_FILE_SIZE_MB * 1024 * 1024:
         await message.answer(
-            f"⚠️ Файл слишком большой ({human_size(file_size)}).\n"
-            f"Лимит загрузки через бота — {MAX_FILE_SIZE_MB} МБ."
+            "<b>Файл не обработан</b>\n"
+            "<i>Попробуй отправить файл меньшего размера</i>"
         )
         return
 
     ext = Path(file_name).suffix.lower()
     targets = get_targets_for_ext(ext)
     if not targets:
-        await message.answer(f"❌ Формат <code>{ext or 'без расширения'}</code> пока не поддерживается.")
+        await message.answer(
+            f"<b>Формат не поддерживается</b>\n"
+            f"<i>{ext or 'без расширения'}</i>"
+        )
         return
 
     token = uuid.uuid4().hex[:10]
@@ -407,9 +409,8 @@ async def handle_file(message: Message):
     }
 
     card = (
-        f"📎 <b>Файл:</b> <code>{file_name}</code>\n"
-        f"📦 <b>Размер:</b> {human_size(file_size)}\n\n"
-        "👇 <b>Выбери формат для конвертации:</b>"
+        f"<b>{file_name}</b>\n"
+        f"<i>{human_size(file_size)} · выбери формат:</i>"
     )
     await message.answer(card, reply_markup=build_keyboard(token, targets))
 
@@ -418,7 +419,7 @@ async def handle_file(message: Message):
 async def handle_cancel(callback: CallbackQuery):
     token = callback.data.split(":", 1)[1]
     PENDING_FILES.pop(token, None)
-    await callback.message.edit_text("🗑 Отменено.")
+    await callback.message.edit_text("<i>Действие отменено</i>")
     await callback.answer()
 
 
@@ -427,12 +428,13 @@ async def handle_convert(callback: CallbackQuery):
     _, token, action = callback.data.split(":", 2)
     info = PENDING_FILES.pop(token, None)
     if not info:
-        await callback.answer("⏳ Файл устарел, отправь его заново.", show_alert=True)
+        await callback.answer("Отправь файл заново", show_alert=True)
         return
 
-    await callback.answer("Конвертирую...")
+    await callback.answer()
     await callback.message.edit_text(
-        f"⏳ <b>Обрабатываю:</b> <code>{info['file_name']}</code> → <b>{action.upper()}</b>"
+        f"<b>{info['file_name']}</b> → <b>{action.upper()}</b>\n"
+        "<i>Конвертирую...</i>"
     )
 
     tmp_dir = Path(tempfile.mkdtemp(prefix="conv_"))
@@ -444,19 +446,17 @@ async def handle_convert(callback: CallbackQuery):
         out_path = await asyncio.to_thread(run_conversion, src_path, tmp_dir, action)
         out_size = out_path.stat().st_size
         if out_size > 50 * 1024 * 1024:
-            raise RuntimeError(f"Результат получился слишком большим ({human_size(out_size)}) для отправки в Telegram")
+            raise RuntimeError("Итоговый файл получился слишком большим для отправки")
 
-        caption = (
-            f"✅ <b>Готово!</b>\n"
-            f"📄 <code>{out_path.name}</code> ({human_size(out_size)})"
-        )
+        caption = f"<b>{out_path.name}</b>\n<i>{human_size(out_size)}</i>"
         await callback.message.answer_document(FSInputFile(out_path), caption=caption)
         await callback.message.delete()
 
     except Exception as e:
         log.exception("Ошибка конвертации")
         await callback.message.edit_text(
-            f"❌ <b>Ошибка:</b> <code>{str(e)[:250]}</code>"
+            f"<b>Ошибка конвертации</b>\n"
+            f"<i>{str(e)[:200]}</i>"
         )
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
